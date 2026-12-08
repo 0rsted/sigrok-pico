@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="430" viewBox="0 0 860 430" font-family="DejaVu Sans, Arial, sans-serif" font-size="14">
+  <rect width="860" height="430" fill="#ffffff"/>
+  <style>
+    .t { fill: #1f2937; }
+    .s { fill: #4b5563; font-size: 12px; }
+    .h { fill: #111827; font-weight: bold; font-size: 15px; }
+    .pad { fill: #c9a86a; stroke: #7a5c2e; stroke-width: 1.5; }
+    .res { fill: #fff7d6; stroke: #7a5c2e; stroke-width: 2; }
+    .leg { stroke: #6b7280; stroke-width: 2; }
+    .pin { fill: #111827; }
+    .tx { stroke: #1d4ed8; stroke-width: 3; fill: none; }
+    .rx { stroke: #15803d; stroke-width: 3; fill: none; }
+    .gnd { stroke: #111827; stroke-width: 3; fill: none; }
+  </style>
+
+  <text class="h" x="20" y="28">Pico perfboard, rows A-C (component side)</text>
+  <text class="h" x="600" y="28">CYD (ESP32-2432S028R)</text>
+
+  <!-- board -->
+  <rect x="60" y="50" width="380" height="210" rx="8" fill="#ead2a5" stroke="#a88a52" stroke-width="2"/>
+  <!-- Pico outline from column 4 -->
+  <rect x="300" y="58" width="132" height="194" fill="#d8ebe0" stroke="#2f6f4f" stroke-width="2"/>
+  <text class="t" x="396" y="246">Pico</text>
+  <!-- column numbers -->
+  <text class="t" x="96" y="70">1</text><text class="t" x="166" y="70">2</text>
+  <text class="t" x="236" y="70">3</text><text class="t" x="306" y="70">4</text>
+  <!-- row letters -->
+  <text class="t" x="40" y="115">A</text><text class="t" x="40" y="165">B</text><text class="t" x="40" y="215">C</text>
+  <!-- pads -->
+  <circle class="pad" cx="100" cy="110" r="8"/><circle class="pad" cx="170" cy="110" r="8"/><circle class="pad" cx="240" cy="110" r="8"/><circle class="pad" cx="310" cy="110" r="8"/>
+  <circle class="pad" cx="100" cy="160" r="8"/><circle class="pad" cx="170" cy="160" r="8"/><circle class="pad" cx="240" cy="160" r="8"/><circle class="pad" cx="310" cy="160" r="8"/>
+  <circle class="pad" cx="100" cy="210" r="8"/><circle class="pad" cx="170" cy="210" r="8"/><circle class="pad" cx="240" cy="210" r="8"/><circle class="pad" cx="310" cy="210" r="8"/>
+  <text class="t" x="326" y="115">GP0 (pin 1)</text>
+  <text class="t" x="326" y="165">GP1 (pin 2)</text>
+  <text class="t" x="326" y="215">GND (pin 3)</text>
+  <!-- resistors A1-A4, B1-B4 -->
+  <line class="leg" x1="100" y1="110" x2="310" y2="110"/>
+  <rect class="res" x="170" y="99" width="80" height="22" rx="3"/><text class="t" x="188" y="115">1 kΩ</text>
+  <line class="leg" x1="100" y1="160" x2="310" y2="160"/>
+  <rect class="res" x="170" y="149" width="80" height="22" rx="3"/><text class="t" x="188" y="165">1 kΩ</text>
+  <!-- existing GND lead C1-C4 (underside) -->
+  <line x1="100" y1="210" x2="310" y2="210" stroke="#111827" stroke-width="2" stroke-dasharray="6 5"/>
+  <text class="s" x="120" y="236">existing underside GND wire C1-C4</text>
+  <!-- 3-pin header A1, B1, C1 -->
+  <rect class="pin" x="92" y="102" width="16" height="16"/>
+  <rect class="pin" x="92" y="152" width="16" height="16"/>
+  <rect class="pin" x="92" y="202" width="16" height="16"/>
+  <text class="s" x="66" y="92">header</text>
+
+  <!-- CYD -->
+  <rect x="600" y="50" width="230" height="230" rx="10" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+  <rect x="620" y="70" width="190" height="130" fill="#1f2937"/>
+  <text x="660" y="140" fill="#e5e7eb">2.8" display</text>
+  <text class="t" x="612" y="222">CN1 (JST 1.25 mm, 4 pin)</text>
+  <rect x="585" y="90" width="22" height="150" fill="#f3f4f6" stroke="#374151" stroke-width="1.5"/>
+  <rect class="pin" x="590" y="100" width="12" height="12"/><text class="t" x="525" y="111">GND</text>
+  <rect class="pin" x="590" y="135" width="12" height="12"/><text class="t" x="525" y="146">IO22</text>
+  <rect class="pin" x="590" y="170" width="12" height="12"/><text class="t" x="525" y="181">IO27</text>
+  <rect class="pin" x="590" y="205" width="12" height="12"/><text class="t" x="525" y="216">3.3V</text>
+
+  <!-- wires -->
+  <path class="tx" d="M100 110 C 40 110, 30 300, 250 320 S 520 141, 590 141"/>
+  <path class="rx" d="M100 160 C 55 160, 60 340, 300 345 S 530 176, 590 176"/>
+  <path class="gnd" d="M100 210 C 70 210, 80 370, 330 370 S 540 106, 590 106"/>
+  <line x1="560" y1="204" x2="576" y2="220" stroke="#b91c1c" stroke-width="3"/>
+  <line x1="576" y1="204" x2="560" y2="220" stroke="#b91c1c" stroke-width="3"/>
+
+  <!-- legend -->
+  <line class="tx" x1="20" y1="402" x2="50" y2="402"/><text class="t" x="58" y="407">Pico TX GP0 → A1 → CYD RX IO22</text>
+  <line class="rx" x1="300" y1="402" x2="330" y2="402"/><text class="t" x="338" y="407">CYD TX IO27 → B1 → Pico RX GP1</text>
+  <line class="gnd" x1="590" y1="402" x2="620" y2="402"/><text class="t" x="628" y="407">GND ↔ GND</text>
+  <text class="s" x="20" y="425">CN1 3.3V stays unconnected: never join the two boards' 3.3 V supplies. Pin order on CN1 varies: check the silkscreen.</text>
+</svg>

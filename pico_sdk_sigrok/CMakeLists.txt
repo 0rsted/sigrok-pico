@@ -30,7 +30,33 @@ pico_sdk_init()
 add_executable(pico_sdk_sigrok
   pico_sdk_sigrok.c
   sr_device.c
+  host_link.c
 )
+
+# 0 = baseline (21 digital + 3 analog), 1 = digital 26, 2 = digital 32
+set(SIGROK_PICO_MODE 0 CACHE STRING "sigrok-pico channel mode")
+# Second host port (CYD display) on UART0: GP0 = TX, GP1 = RX. Baseline only.
+option(SIGROK_HOST_UART "Accept a UART host on GP0/GP1 in addition to USB" ON)
+set(SIGROK_HOST_UART_BAUD 2000000 CACHE STRING "Baud rate of the UART host port")
+
+# Input divider ratio x100 per analog channel (200 = 1k/1k divider, 0-6.6 V)
+set(SIGROK_A0_DIV_X100 100 CACHE STRING "A0 input divider ratio x100")
+set(SIGROK_A1_DIV_X100 100 CACHE STRING "A1 input divider ratio x100")
+set(SIGROK_A2_DIV_X100 200 CACHE STRING "A2 input divider ratio x100")
+
+target_compile_definitions(pico_sdk_sigrok PRIVATE
+  PICO_MODE=${SIGROK_PICO_MODE}
+  A0_DIV_X100=${SIGROK_A0_DIV_X100}
+  A1_DIV_X100=${SIGROK_A1_DIV_X100}
+  A2_DIV_X100=${SIGROK_A2_DIV_X100})
+if (SIGROK_HOST_UART)
+  if (NOT SIGROK_PICO_MODE EQUAL 0)
+    message(FATAL_ERROR "SIGROK_HOST_UART requires SIGROK_PICO_MODE=0 (baseline)")
+  endif()
+  target_compile_definitions(pico_sdk_sigrok PRIVATE
+    HOST_UART_EN=1
+    HOST_UART_BAUD=${SIGROK_HOST_UART_BAUD})
+endif()
 
 pico_enable_stdio_usb(pico_sdk_sigrok 1)
 pico_enable_stdio_uart(pico_sdk_sigrok 0)

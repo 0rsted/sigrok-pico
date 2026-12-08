@@ -27,7 +27,10 @@
 // Note: In the wireless versions, GPIO23-25 control the wifi chip, 23 and 24
 // aren't available in the PICO, and 25 controls the LED. So while the LED is
 // lost, there is no change in available channels for sampling.
-#define PICO_MODE 2 // 0 is baseline, 1 is digital 26, 2 is digital 32
+// Set from CMake (SIGROK_PICO_MODE); baseline is the default for this fork.
+#ifndef PICO_MODE
+#define PICO_MODE 0 // 0 is baseline, 1 is digital 26, 2 is digital 32
+#endif
 // WARNING: USE PIN_TEST_MODE with extreme caution!!!!
 // If set, treat the inputs (A&D) to be outputs so that the device can drive
 // values for turn-on testing.  Enabling this allows all modes to be tested
@@ -76,6 +79,28 @@
 #define MEM_D_MASK_U 0x00000000 // upper mask of bits for digital inputs
 #define UART_EN 0
 #define PIN_TEST_MASK 0xFFFFFFFF
+#endif
+// Input divider ratio x100 of each analog channel (200 = 1:2 divider).
+// Reported through the analog scale, so hosts display the input voltage.
+#ifndef A0_DIV_X100
+#define A0_DIV_X100 100
+#endif
+#ifndef A1_DIV_X100
+#define A1_DIV_X100 100
+#endif
+#ifndef A2_DIV_X100
+#define A2_DIV_X100 100
+#endif
+// UART0 (GP0/GP1) as a second host port replaces the debug UART.
+#ifdef HOST_UART_EN
+#ifndef BASE_MODE
+#error "HOST_UART_EN needs baseline mode (PICO_MODE 0): GP0/GP1 are inputs otherwise"
+#endif
+#ifndef HOST_UART_BAUD
+#define HOST_UART_BAUD 2000000
+#endif
+#undef UART_EN
+#define UART_EN 0 // no debug prints: they would corrupt the host link
 #endif
 // These two enable debug print outs of D4 generation, D4_DBG2 is higher
 // verbosity #define D4_DBG 1 #define D4_DBG2 2

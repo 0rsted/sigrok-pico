@@ -6,3 +6,8 @@
 
 # Except the following files
 !*.uf2
+# Generated build configuration and output
+cyd_app/sdkconfig
+cyd_app/sdkconfig.old
+cyd_app/managed_components/
+/out/

@@ -35,7 +35,7 @@ int Dprintf(const char *fmt, ...) {
 
 // reset as part of init, or on a completed send
 void reset(sr_device_t *d) {
-  d->state == IDLE;
+  d->state = IDLE;
   d->cont = 0;
   d->scnt = 0;
   // d->notfirst=false;
@@ -161,7 +161,12 @@ int process_char(sr_device_t *d, char charin) {
       if (tmpint >= 0) {
         // scale and offset are both in integer uVolts
         // separated by x
-        sprintf(d->rspstr, "25700x0"); // 3.3/(2^7) and 0V offset
+        // 3.3/(2^7) = 25700 uV per step at the pin and 0V offset, times the
+        // ratio of any input divider so the host shows the input voltage.
+        static const int div_x100[3] = {A0_DIV_X100, A1_DIV_X100,
+                                        A2_DIV_X100};
+        int div = (tmpint < 3) ? div_x100[tmpint] : 100;
+        sprintf(d->rspstr, "%dx0", 25700 * div / 100);
         // Dprintf("ASCL%d\n\r",tmpint);
         ret = 1;
       } else {

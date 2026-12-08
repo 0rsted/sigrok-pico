@@ -2,6 +2,20 @@
 
 Use a Raspberry Pi PICO (RP2040) as a logic analyzer and oscilloscope with sigrok.
 
+## This fork (branch `CYD`)
+
+Adds a second host port on UART0 (GP0/GP1) so the same Pico can be used either
+with PulseView over USB or with a CYD (ESP32-2432S028R) touch display running
+the ESP-IDF app in [`cyd_app/`](cyd_app/). Build guide, wiring and usage:
+**[docs/GUIDE.md](docs/GUIDE.md)**.
+
+```bash
+make deps                    # Fedora build dependencies
+make pico && make pico-flash # firmware -> Pico in BOOTSEL mode
+make cyd && make cyd-flash CYD_PORT=/dev/ttyUSB0
+make help                    # all targets
+```
+
 ## Status
 =======
 Please start with the Getting Started page : https://github.com/pico-coder/sigrok-pico/blob/main/GettingStarted.md

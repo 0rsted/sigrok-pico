@@ -1,0 +1,59 @@
+menu "CYD Pico analyzer"
+
+    config CYD_PICO_BAUD
+        int "UART baud rate to the Pico"
+        default 2000000
+        range 115200 4000000
+        help
+            Must match SIGROK_HOST_UART_BAUD of the Pico firmware build.
+
+    config CYD_PICO_TX_GPIO
+        int "CYD TX GPIO (to Pico GP1)"
+        default 27
+        help
+            IO27 is on the CN1 connector.
+
+    config CYD_PICO_RX_GPIO
+        int "CYD RX GPIO (from Pico GP0)"
+        default 22
+        help
+            IO22 is on the CN1 connector (and on P3).
+
+    choice CYD_LCD_CONTROLLER
+        prompt "Display controller"
+        default CYD_LCD_ILI9341
+        help
+            The original ESP32-2432S028R uses an ILI9341. Revisions with two
+            USB ports ("CYD2USB") use an ST7789.
+
+        config CYD_LCD_ILI9341
+            bool "ILI9341"
+        config CYD_LCD_ST7789
+            bool "ST7789"
+    endchoice
+
+    config CYD_LCD_MADCTL
+        hex "MADCTL value (orientation and colour order)"
+        default 0x28 if CYD_LCD_ILI9341
+        default 0x60 if CYD_LCD_ST7789
+        help
+            0x28: landscape, BGR (ILI9341). Use 0xE8 to rotate by 180 degrees.
+            If red and blue are swapped, toggle bit 0x08.
+
+    config CYD_LCD_INVERT
+        bool "Invert display colours"
+        default n if CYD_LCD_ILI9341
+        default y if CYD_LCD_ST7789
+
+    config CYD_LCD_PCLK_MHZ
+        int "Display SPI clock (MHz)"
+        default 40
+        range 10 80
+
+    config CYD_5V_DIGITAL_MASK
+        hex "Digital inputs with a 5 V divider (bit 0 = D2)"
+        default 0xF
+        help
+            Only changes the label colour of these channels.
+
+endmenu

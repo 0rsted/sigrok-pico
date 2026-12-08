@@ -17,7 +17,9 @@
 #include "pico/multicore.h"
 #include "tusb.h" //.tud_cdc_write...
 
+#include "host_link.h"
 #include "sr_device.h"
+#include <string.h>
 
 // forced_test_mode is a special mode that puts the device into an active
 // sampling state out of reset.  It is used for a quick way to debug features
@@ -110,56 +112,7 @@ void print_DMA_chan(int chan) {
   Dprintf("TA%d %d\n\r", chan, *(tmpptr + 0x10 * chan + 2));
   Dprintf("CA%d 0x%X\n\r", chan, *(tmpptr + 0x10 * chan + 3));
 }
-// The function stdio_usb_out_chars is part of the PICO sdk usb library.
-// However the function is not externally visible from the library and rather
-// than figure out the build dependencies to do that it is just copied here.
-// This is much faster than a printf of the string, and even faster than the
-// puts_raw supported by the PICO SDK stdio library, which doesn't allow the
-// known length of the buffer to be specified. (The C standard write function
-// doesn't seem to work at all). This function also avoids the inserting of
-// CR/LF in certain modes. The tud_cdc_write_available function returns 256, and
-// thus we have a 256B buffer to feed into but the CDC serial issues in groups
-// of 64B. Since there is another memory fifo inside the TUD code this might
-// possibly be optimized to directly write to it, rather than writing txbuf.
-// That might allow faster rle processing but is a bit too complicated.
-
-void my_stdio_usb_out_chars(const char *buf, int length) {
-  static uint64_t last_avail_time;
-  uint32_t owner;
-  // See https://github.com/pico-coder/sigrok-pico/pull/63/.
-  // tud_ready does not rely on DTR
-  // so use it rather than tud_cdc_connected
-  //    if (tud_cdc_connected()) {
-  if (tud_ready()) {
-    for (int i = 0; i < length;) {
-      int n = length - i;
-      int avail = (int)tud_cdc_write_available();
-      if (n > avail)
-        n = avail;
-      if (n) {
-        int n2 = (int)tud_cdc_write(buf + i, (uint32_t)n);
-        tud_task();
-        tud_cdc_write_flush();
-        i += n2;
-        last_avail_time = time_us_64();
-      } else {
-        tud_task();
-        tud_cdc_write_flush();
-        //                if (!tud_cdc_connected() || -replaced per pull request
-        //                63
-        if (!tud_ready() ||
-            (!tud_cdc_write_available() &&
-             time_us_64() >
-                 last_avail_time + PICO_STDIO_USB_STDOUT_TIMEOUT_US)) {
-          break;
-        }
-      }
-    }
-  } else {
-    // reset our timeout
-    last_avail_time = 0;
-  }
-}
+// Transmission to the active host (USB CDC or UART) lives in host_link.c.
 
 // A common init for all send_slice modes
 void send_slice_init(sr_device_t *d, uint8_t *dbuf) {
@@ -227,7 +180,7 @@ uint32_t send_slices_D4(sr_device_t *d, uint8_t *dbuf) {
   // it may be only 8 so exit on the first 8. This is just mostly to prevent
   // underflow of samp_remain when we subtract 8 from it.
   if (d->samples_per_half <= 8) {
-    my_stdio_usb_out_chars(txbuf, txbufidx);
+    host_link_write(txbuf, txbufidx);
     d->scnt += d->samples_per_half;
     return txbufidx;
   }
@@ -252,7 +205,7 @@ uint32_t send_slices_D4(sr_device_t *d, uint8_t *dbuf) {
       txbuf[txbufidx++] = 127;
       rlecnt -= 640;
       if (txbufidx > 3) {
-        my_stdio_usb_out_chars(txbuf, txbufidx);
+        host_link_write(txbuf, txbufidx);
         bytecnt += txbufidx;
         txbufidx = 0;
       }
@@ -301,7 +254,7 @@ uint32_t send_slices_D4(sr_device_t *d, uint8_t *dbuf) {
        #endif
        //Emperically found that transmitting groups of around 32B gives optimum bandwidth
        if(txbufidx>=64){
-         my_stdio_usb_out_chars(txbuf,txbufidx);
+         host_link_write(txbuf,txbufidx);
          bytecnt+=txbufidx;
          txbufidx=0;
        }
@@ -329,7 +282,7 @@ uint32_t send_slices_D4(sr_device_t *d, uint8_t *dbuf) {
       rlecnt=0;
   }
   if (txbufidx) {
-    my_stdio_usb_out_chars(txbuf, txbufidx);
+    host_link_write(txbuf, txbufidx);
     bytecnt += txbufidx;
     txbufidx = 0;
   }
@@ -401,7 +354,7 @@ void inline check_rle() {
 void check_tx_buf(uint16_t cnt) {
   if (txbufidx >= cnt) {
     //     Dprintf("txbuf idx %d cnt %d\n\r",txbufidx,cnt);
-    my_stdio_usb_out_chars(txbuf, txbufidx);
+    host_link_write(txbuf, txbufidx);
     bytecnt += txbufidx;
     txbufidx = 0;
   }
@@ -770,6 +723,7 @@ int main() {
   // The uart Rx has never been used, but left in for the baseline definition
   gpio_set_function(1, GPIO_FUNC_UART);
 #endif
+  host_link_init();
   // This sleep may not be necessary, but was added to give USB extra time to
   // come up. But an extra .1 seconds won't bother anything...
   sleep_us(100000);
@@ -952,7 +906,7 @@ int main() {
       int mylen = strlen(dev.rspstr);
       // Don't mix printf with direct to usb commands
       // printf("%s",dev.rspstr);
-      my_stdio_usb_out_chars(dev.rspstr, mylen);
+      host_link_write(dev.rspstr, mylen);
       send_resp = false;
     }
     // This testmode forces the device into a capture state without needing
@@ -1374,7 +1328,12 @@ int main() {
 #endif
     // look for commands on usb cdc
     ccnt = time_us_32();
-    usbintin = getchar_timeout_us(0);
+    bool host_switched;
+    usbintin = host_link_getc(dev.state == IDLE, &host_switched);
+    if (host_switched) {
+      // Discard any partial command left by the previous host.
+      dev.cmdstrptr = 0;
+    }
     dcnt = time_us_32();
     // The '+' is the only character we track during normal sampling because it
     // can end a continuous trace or an aborted condition. A reset '*' should
@@ -1387,12 +1346,12 @@ int main() {
       if (dev.state == ABORTED) {
         // Clear abort so we stop sending "!"
         Dprintf("Plus ends abort\n\r");
-        dev.state == IDLE;
+        dev.state = IDLE;
       } else if (dev.state == IDLE) {
         Dprintf("Plus in idle ignored\n\r");
       } else if (dev.state == STARTED) {
         Dprintf("Plus ends started");
-        dev.state == IDLE;
+        dev.state = IDLE;
       } else {
         Dprintf("usb_plus set\n\r");
         dev.usb_plus = true;
@@ -1419,9 +1378,9 @@ int main() {
               "tx_cnt %d\n\r",
               forced_test_mode_run, num_halves, dma_halves, sho_cnt, tx_cnt);
       sleep_ms(1000);
-      my_stdio_usb_out_chars("!!!", 3);
+      host_link_write("!!!", 3);
       sleep_ms(1000);
-      my_stdio_usb_out_chars("$0+", 3);
+      host_link_write("$0+", 3);
       sleep_ms(1000);
       dev.state = IDLE;
     }
@@ -1435,7 +1394,7 @@ int main() {
       sleep_us(10000);
       Dprintf("Cleanup bytecnt %d\n\r", bytecnt);
       sprintf(brsp, "$%d%c", bytecnt, '+');
-      puts_raw(brsp);
+      host_link_write(brsp, strlen(brsp));
       // Print out debug information after completing, rather than before so
       // that it doesn't delay the start of a capture
       Dprintf("Complete: SRate %d NSmp %d NHalves %d\n\r", dev.sample_rate,
